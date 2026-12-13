@@ -1464,30 +1464,36 @@
       return 'משחק מלא';
     }
 
-    async function fetchJsonWithCorsFallback(targetUrl) {
-      const candidates = [
-        { label: 'ישיר', url: targetUrl },
-        { label: 'Proxy 1', url: `https://corsproxy.io/?url=${encodeURIComponent(targetUrl)}` },
-        { label: 'Proxy 2', url: `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}` }
-      ];
-      let lastErr = null;
-      for (const c of candidates) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 6500);
-        try {
-          const res = await fetch(c.url, { signal: controller.signal });
-          clearTimeout(timer);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const raw = await res.text();
-          const data = JSON.parse(raw);
-          if (Array.isArray(data)) return { data, via: c.label };
-          if (data && Array.isArray(data.contents)) return { data: data.contents, via: c.label };
-        } catch (err) {
-          clearTimeout(timer);
-          lastErr = err;
+    async function loadEventsSource() {
+      // 1. Primary: same-origin markets.json built by GitHub Actions (zero CORS, zero ISP block)
+      try {
+        const res = await fetch(`./markets.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const payload = await res.json();
+          if (payload && Array.isArray(payload.events) && payload.events.length > 0) {
+            return { events: payload.events, updatedAt: payload.updatedAt || null, via: 'GitHub Feed' };
+          }
+          if (Array.isArray(payload) && payload.length > 0) {
+            return { events: payload, updatedAt: null, via: 'GitHub Feed' };
+          }
         }
+      } catch (e) {}
+
+      // 2. Fallback: direct Polymarket Gamma API (works if browser/network allows)
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const res = await fetch('https://gamma-api.polymarket.com/events?active=true&closed=false&tag_slug=sports&order=volume24hr&ascending=false&limit=100', { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const events = await res.json();
+        if (Array.isArray(events) && events.length > 0) {
+          return { events, updatedAt: new Date().toISOString(), via: 'ישיר' };
+        }
+      } catch (e) {
+        clearTimeout(timer);
       }
-      throw lastErr || new Error('כל ניסיונות החיבור נכשלו');
+      throw new Error('לא נמצא קובץ markets.json פעיל עדיין');
     }
 
     async function fetchLivePolymarketSports(manualClick = false) {
@@ -1501,20 +1507,12 @@
         lucide.createIcons();
       }
       if (badge) {
-        badge.textContent = manualClick ? 'מנסה להתחבר ל-Polymarket (כולל Proxy)...' : 'מסנכרן מ-Polymarket...';
+        badge.textContent = 'טוען שווקי ספורט חיים...';
         badge.className = 'px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[11px]';
       }
 
       try {
-        const sportsUrl = 'https://gamma-api.polymarket.com/events?active=true&closed=false&tag_slug=sports&order=volume24hr&ascending=false&limit=100';
-        let { data: events, via } = await fetchJsonWithCorsFallback(sportsUrl);
-
-        if (!Array.isArray(events) || events.length === 0) {
-          const fallbackUrl = 'https://gamma-api.polymarket.com/events?active=true&closed=false&order=volume24hr&ascending=false&limit=100';
-          const res2 = await fetchJsonWithCorsFallback(fallbackUrl);
-          events = res2.data;
-          via = res2.via;
-        }
+        const { events, updatedAt, via } = await loadEventsSource();
 
         let added = 0;
         events.forEach(ev => {
@@ -1522,7 +1520,7 @@
           const sport = detectSportFromEvent(ev.title || '', tagsStr) || 'ספורט כללי';
 
           const evMarkets = Array.isArray(ev.markets) ? ev.markets : [];
-          evMarkets.slice(0, 3).forEach(mk => {
+          evMarkets.slice(0, 4).forEach(mk => {
             if (!mk || mk.closed) return;
             let prob = 50;
             try {
@@ -1567,18 +1565,19 @@
         });
 
         const liveCount = MARKETS.filter(m => String(m.id).startsWith('pm_')).length;
+        const timeStr = updatedAt ? new Date(updatedAt).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
         if (badge) {
           badge.textContent = added > 0
-            ? `לייב מ-Polymarket (+${added} שווקים · ${via})`
-            : `מסונכרן (${liveCount} שווקים חיים פעילים · ${via})`;
+            ? `לייב מ-Polymarket (+${added} שווקים${timeStr ? ' · עודכן ' + timeStr : ''})`
+            : `מסונכרן (${liveCount} שווקים חיים · ${via})`;
           badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px]';
         }
         renderAll();
       } catch (err) {
         if (badge) {
           badge.textContent = manualClick
-            ? 'החיבור נחסם (CORS / חסימת רשת) · פועל במצב גיבוי (14 שווקים)'
-            : 'מצב אופליין / גיבוי (14 שווקים מוכנים)';
+            ? 'טרם נוצר markets.json (הפעל את ה-Action ב-GitHub) · מציג 14 שווקי בסיס'
+            : 'מצב גיבוי (14 שווקי בסיס)';
           badge.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px]';
         }
       } finally {
