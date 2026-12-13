@@ -48,10 +48,22 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-lg font-bold text-white tracking-tight">RiskHub</h1>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">שלב 1 · דמו ממשק</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">שלב 2 · מנוע סיכון ויומן</span>
             </div>
             <p class="text-xs text-slate-400">מודיעין לפני משחק, סגלים וניהול חשיפה מהתיק (ללא כסף באפליקציה)</p>
           </div>
+        </div>
+
+        <!-- View Tabs + Portfolio Cap -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center bg-[#131a2a] border border-slate-800 rounded-xl p-1">
+            <button id="tabMarketsBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition">שוקי טרום-משחק</button>
+            <button id="tabAuditBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition">יומן ומדד סיכונים</button>
+          </div>
+          <button id="openCustomModalBtn" type="button" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>שוק ידני</span>
+          </button>
         </div>
 
         <!-- Daily Exposure Cap Meter -->
@@ -69,6 +81,11 @@
             <label for="capInput" class="text-[10px] text-slate-400">תקרה %</label>
             <input id="capInput" type="number" min="1" max="50" value="10"
               class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-0.5 text-xs text-center text-white ltr-num focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="border-r border-slate-800 pr-3 flex flex-col items-center">
+            <label for="portfolioInput" class="text-[10px] text-slate-400">יחידות תיק</label>
+            <input id="portfolioInput" type="number" min="0" step="50" value="100"
+              class="w-16 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-0.5 text-xs text-center text-white ltr-num focus:outline-none focus:border-sky-500" />
           </div>
         </div>
       </div>
@@ -113,8 +130,11 @@
     <div id="comboBarInner" class="bg-[#131a2a] border border-sky-500/40 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg"></div>
   </div>
 
+  <!-- Audit & Risk Calculator View (Tab 2) -->
+  <section id="auditView" class="hidden max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-5"></section>
+
   <!-- Main Workspace: Market Cards (Left/Center) + AI Consultant Panel (Right/Side) -->
-  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+  <main id="marketsView" class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
     <!-- Markets Feed -->
     <section class="lg:col-span-8 flex flex-col gap-4">
@@ -132,6 +152,57 @@
     </aside>
 
   </main>
+
+  <!-- Custom Market Modal -->
+  <div id="customMarketModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#131a2a] border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">הוספת שוק / משחק לניתוח סיכון</h3>
+        <button id="closeCustomModalBtn" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="customMarketForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">שם המשחק או השוק (עברית / אנגלית)</label>
+          <input id="cmTitle" required type="text" placeholder="למשל: ארסנל נגד טוטנהאם — מעל 2.5 שערים" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 mb-1">ענף / ליגה</label>
+            <input id="cmLeague" required type="text" placeholder="Premier League" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">סוג שוק</label>
+            <select id="cmType" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500">
+              <option value="משחק מלא">משחק מלא</option>
+              <option value="מחציות ורבעים">מחציות ורבעים</option>
+              <option value="Player Props">Player Props</option>
+              <option value="Futures">Futures</option>
+              <option value="Combos">Combos</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-400 mb-1">הסתברות / מחיר (1–95%)</label>
+            <input id="cmProb" required type="number" min="1" max="95" value="62" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num focus:outline-none focus:border-sky-500" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">רמת נזילות</label>
+            <select id="cmLiq" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500">
+              <option value="high">גבוהה ($50K+)</option>
+              <option value="med">בינונית ($15K–$50K)</option>
+              <option value="thin">דקה (מתחת ל-$15K)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">הערת סגלים / חיסורים</label>
+          <input id="cmLineup" type="text" placeholder="למשל: סגל מלא, חלוץ חוזר מפציעה" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition">חשב סיכון והוסף לרשימה</button>
+      </form>
+    </div>
+  </div>
 
   <!-- Mobile AI Drawer -->
   <div id="aiMobileModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden">
@@ -408,11 +479,15 @@
 
     // App State
     let state = {
+      activeTab: 'markets', // 'markets' | 'audit'
       searchQuery: '',
       riskFilter: 'הכל',
       typeFilter: 'הכל',
       dailyCapPct: 10,
+      portfolioUnits: 100,
       watchlist: {}, // { marketId: allocatedPct }
+      outcomes: {},  // { marketId: 'pending' | 'hit' | 'miss' }
+      customMarkets: [],
       selectedMarketId: 'm1',
       expandedLineups: new Set(['m1']),
       comboLegs: [],
@@ -421,19 +496,30 @@
 
     // Load safe local state
     try {
-      const saved = localStorage.getItem('riskhub_phase1_state');
+      const saved = localStorage.getItem('riskhub_phase2_state') || localStorage.getItem('riskhub_phase1_state');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (typeof parsed.dailyCapPct === 'number') state.dailyCapPct = parsed.dailyCapPct;
+        if (typeof parsed.portfolioUnits === 'number') state.portfolioUnits = parsed.portfolioUnits;
         if (parsed.watchlist && typeof parsed.watchlist === 'object') state.watchlist = parsed.watchlist;
+        if (parsed.outcomes && typeof parsed.outcomes === 'object') state.outcomes = parsed.outcomes;
+        if (Array.isArray(parsed.customMarkets)) {
+          state.customMarkets = parsed.customMarkets;
+          parsed.customMarkets.forEach(cm => {
+            if (!MARKETS.some(m => m.id === cm.id)) MARKETS.unshift(cm);
+          });
+        }
       }
     } catch (e) {}
 
     function saveState() {
       try {
-        localStorage.setItem('riskhub_phase1_state', JSON.stringify({
+        localStorage.setItem('riskhub_phase2_state', JSON.stringify({
           dailyCapPct: state.dailyCapPct,
-          watchlist: state.watchlist
+          portfolioUnits: state.portfolioUnits,
+          watchlist: state.watchlist,
+          outcomes: state.outcomes,
+          customMarkets: state.customMarkets
         }));
       } catch (e) {}
     }
@@ -674,7 +760,7 @@
                     <span class="text-xs text-sky-300">חשיפה בתיק:</span>
                     <input data-alloc-input="${m.id}" type="number" step="0.5" min="0.5" max="20" value="${allocVal}"
                       class="w-14 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-0.5 text-xs text-center text-white ltr-num focus:outline-none focus:border-sky-400" />
-                    <span class="text-xs text-sky-300">%</span>
+                    <span class="text-xs text-sky-300">% (<span class="ltr-num">${((allocVal / 100) * state.portfolioUnits).toFixed(1)}</span> יח׳)</span>
                     <button data-remove-watch="${m.id}" type="button" title="הסר מהתיק היומי" class="text-slate-400 hover:text-rose-400 mr-1">
                       <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                     </button>
@@ -901,11 +987,45 @@
           </div>
           <div class="text-[11px] text-slate-400">${legs.map(l => l.titleHe.split('—')[0].trim()).join(' + ')}</div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="saveComboWatchBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">שמור קומבו לתיק (${riskInfo.defaultAlloc}%)</button>
           <button id="askBotComboBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition">בדוק קומבו עם הבוט</button>
           <button id="clearComboBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition">נקה</button>
         </div>
       `;
+
+      document.getElementById('saveComboWatchBtn').addEventListener('click', () => {
+        const newId = 'combo_' + Date.now();
+        const customCombo = {
+          id: newId,
+          sport: 'משולב',
+          league: `Custom Combo · ${legs.length} רגליים`,
+          titleHe: `קומבו אישי: ${legs.map(l => l.titleHe.split('—')[0].trim()).join(' + ')}`,
+          titleEn: `Custom ${legs.length}-Leg Combo`,
+          aliases: ['קומבו', 'combo', ...legs.flatMap(l => l.aliases)],
+          time: 'מותאם אישית',
+          type: 'Combos',
+          risk: comboRisk,
+          prob: combinedProb,
+          liquidityUsd: Math.min(...legs.map(l => l.liquidityUsd)),
+          liquidityStatus: Math.min(...legs.map(l => l.liquidityUsd)) < 15000 ? 'נזילות דקה' : 'נזילות טובה',
+          spreadCents: Math.max(...legs.map(l => l.spreadCents)),
+          lineupStatus: `מורכב מ-${legs.length} שווקים`,
+          lineups: {
+            home: legs.map((l, i) => `רגל ${i+1}: ${l.titleHe} (${l.prob}%)`).join(' | '),
+            away: 'שים לב: כל הרגליים חייבות להתקיים במקביל.',
+            context: `הקצאה מומלצת לרמת "${comboRisk}": ${riskInfo.recPct} מהתיק.`
+          },
+          botSummary: `קומבו אישי שנשמר לתיק היומי עם סיכוי משוקלל של ${combinedProb}% ורמת סיכון "${comboRisk}".`
+        };
+        MARKETS.unshift(customCombo);
+        state.customMarkets.unshift(customCombo);
+        state.watchlist[newId] = riskInfo.defaultAlloc;
+        state.outcomes[newId] = 'pending';
+        state.comboLegs = [];
+        saveState();
+        renderAll();
+      });
 
       document.getElementById('clearComboBtn').addEventListener('click', () => {
         state.comboLegs = [];
@@ -919,8 +1039,7 @@
         state.chatHistory.push({ role: 'user', text: 'תבדוק לי את הקומבו שבניתי' });
         state.chatHistory.push({
           role: 'bot',
-          text: `${summary}
-בגלל שמדובר בקומבו, ההסתברות מוכפלת בין הרגליים. גם אם זו רמת "${comboRisk}" ועדיין אפשר לפגוע, שמור על הקצאה של ${riskInfo.recPct} מהתיק כדי לא לשרוף אחוזים מיותרים.`
+          text: `${summary}\nבגלל שמדובר בקומבו, ההסתברות מוכפלת בין הרגליים. גם אם זו רמת "${comboRisk}" ועדיין אפשר לפגוע, שמור על הקצאה של ${riskInfo.recPct} מהתיק כדי לא לשרוף אחוזים מיותרים.`
         });
         renderAiPanels();
         if (window.innerWidth < 1024) {
@@ -971,6 +1090,237 @@
     document.getElementById('openMobileAiBtn').addEventListener('click', () => {
       document.getElementById('aiMobileModal').classList.remove('hidden');
       lucide.createIcons();
+    });
+
+    function classifyRisk(prob, liqLevel) {
+      let score = prob;
+      if (liqLevel === 'thin') score -= 12;
+      else if (liqLevel === 'med') score -= 4;
+      if (score >= 75) return 'קל';
+      if (score >= 60) return 'נוח';
+      if (score >= 45) return 'בינוני';
+      if (score >= 30) return 'קשה';
+      return 'מסוכן';
+    }
+
+    function renderAuditView() {
+      const container = document.getElementById('auditView');
+      const entries = Object.entries(state.watchlist).map(([id, alloc]) => {
+        const m = MARKETS.find(x => x.id === id);
+        if (!m) return null;
+        return { market: m, alloc, status: state.outcomes[id] || 'pending' };
+      }).filter(Boolean);
+
+      const resolved = entries.filter(e => e.status === 'hit' || e.status === 'miss');
+      const hits = entries.filter(e => e.status === 'hit').length;
+      const hitRate = resolved.length ? Math.round((hits / resolved.length) * 100) : 0;
+      const totalAlloc = getTotalAllocated();
+
+      const tierRows = Object.keys(RISK_LEVELS).map(tier => {
+        const tierEntries = entries.filter(e => e.market.risk === tier);
+        const tierResolved = tierEntries.filter(e => e.status === 'hit' || e.status === 'miss');
+        const tierHits = tierEntries.filter(e => e.status === 'hit').length;
+        const rate = tierResolved.length ? Math.round((tierHits / tierResolved.length) * 100) : 0;
+        const info = RISK_LEVELS[tier];
+        return `
+          <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${info.dot}"></span>
+              <span class="text-xs font-semibold text-white">${tier}</span>
+              <span class="text-[11px] text-slate-400">(${tierEntries.length} שווקים)</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="w-24 h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div class="h-full bg-sky-500 rounded-full" style="width: ${rate}%"></div>
+              </div>
+              <span class="text-xs font-bold text-white ltr-num w-10 text-left">${tierResolved.length ? rate + '%' : '—'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">סה״כ שווקים בתיק</div>
+            <div class="text-2xl font-bold text-white mt-1 ltr-num">${entries.length}</div>
+          </div>
+          <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">אחוז פגיעה (מתוך ${resolved.length} שהסתיימו)</div>
+            <div class="text-2xl font-bold text-emerald-400 mt-1 ltr-num">${resolved.length ? hitRate + '%' : '—'}</div>
+          </div>
+          <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-4">
+            <div class="text-xs text-slate-400">חשיפה פעילה מהתיק</div>
+            <div class="text-2xl font-bold text-sky-400 mt-1 ltr-num">${totalAlloc.toFixed(1)}% <span class="text-xs font-normal text-slate-400">(${((totalAlloc/100)*state.portfolioUnits).toFixed(1)} יח׳)</span></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-7 bg-[#131a2a] border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">יומן מעקב והקצאות מהתיק</h2>
+              <span class="text-xs text-slate-400">סמן פגיעה / נפילה כדי למדוד דיוק</span>
+            </div>
+            ${entries.length === 0 ? `
+              <div class="py-8 text-center text-xs text-slate-400">עדיין לא סימנת שווקים בתיק היומי. חזור ללשונית השווקים ולחץ על "סמן בתיק היומי".</div>
+            ` : `
+              <div class="space-y-2.5">
+                ${entries.map(e => {
+                  const info = RISK_LEVELS[e.market.risk];
+                  return `
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div class="flex items-center gap-2 mb-1">
+                          <span class="text-[11px] px-2 py-0.5 rounded-full border ${info.badge}">${e.market.risk}</span>
+                          <span class="text-[11px] text-slate-400">${e.market.type} · ${e.alloc}% (${((e.alloc/100)*state.portfolioUnits).toFixed(1)} יח׳)</span>
+                        </div>
+                        <div class="text-xs font-semibold text-white">${e.market.titleHe}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button data-outcome-id="${e.market.id}" data-outcome="pending" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${e.status === 'pending' ? 'bg-slate-700 text-white border-slate-500' : 'bg-slate-950 text-slate-400 border-slate-800'}">ממתין</button>
+                        <button data-outcome-id="${e.market.id}" data-outcome="hit" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${e.status === 'hit' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' : 'bg-slate-950 text-slate-400 border-slate-800'}">פגע ✓</button>
+                        <button data-outcome-id="${e.market.id}" data-outcome="miss" class="px-2.5 py-1 rounded-lg text-[11px] border transition ${e.status === 'miss' ? 'bg-rose-500/20 text-rose-300 border-rose-500/50' : 'bg-slate-950 text-slate-400 border-slate-800'}">נפל ✗</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-4 space-y-2.5">
+              <h2 class="text-sm font-bold text-white">פילוח דיוק לפי 5 רמות סיכון</h2>
+              ${tierRows}
+            </div>
+
+            <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-4 space-y-3">
+              <h2 class="text-sm font-bold text-white">מחשבון סיווג סיכון מהיר</h2>
+              <div class="grid grid-cols-2 gap-2.5 text-xs">
+                <div>
+                  <label class="block text-slate-400 mb-1">מחיר / הסתברות (%)</label>
+                  <input id="calcProbInput" type="number" min="1" max="99" value="58" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num focus:outline-none focus:border-sky-500" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">נזילות בשוק</label>
+                  <select id="calcLiqInput" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500">
+                    <option value="high">גבוהה</option>
+                    <option value="med">בינונית</option>
+                    <option value="thin">דקה</option>
+                  </select>
+                </div>
+              </div>
+              <div id="calcOutput" class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 text-xs flex items-center justify-between"></div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.querySelectorAll('[data-outcome-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.outcomes[btn.dataset.outcomeId] = btn.dataset.outcome;
+          saveState();
+          renderAuditView();
+          lucide.createIcons();
+        });
+      });
+
+      const updateQuickCalc = () => {
+        const p = Math.max(1, Math.min(99, parseInt(document.getElementById('calcProbInput').value, 10) || 50));
+        const liq = document.getElementById('calcLiqInput').value;
+        const lvl = classifyRisk(p, liq);
+        const info = RISK_LEVELS[lvl];
+        document.getElementById('calcOutput').innerHTML = `
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full border font-semibold ${info.badge}">רמה: ${lvl}</span>
+            <span class="text-slate-300">יחס שקול: <strong class="ltr-num">${(100/p).toFixed(2)}</strong></span>
+          </div>
+          <span class="text-sky-400 font-semibold">מומלץ: ${info.recPct}</span>
+        `;
+      };
+      document.getElementById('calcProbInput').addEventListener('input', updateQuickCalc);
+      document.getElementById('calcLiqInput').addEventListener('change', updateQuickCalc);
+      updateQuickCalc();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      const mView = document.getElementById('marketsView');
+      const aView = document.getElementById('auditView');
+      const mBtn = document.getElementById('tabMarketsBtn');
+      const aBtn = document.getElementById('tabAuditBtn');
+      if (tab === 'audit') {
+        mView.classList.add('hidden');
+        aView.classList.remove('hidden');
+        aBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition';
+        mBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
+        renderAuditView();
+      } else {
+        aView.classList.add('hidden');
+        mView.classList.remove('hidden');
+        mBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950 transition';
+        aBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition';
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('tabMarketsBtn').addEventListener('click', () => switchTab('markets'));
+    document.getElementById('tabAuditBtn').addEventListener('click', () => switchTab('audit'));
+
+    const portfolioInput = document.getElementById('portfolioInput');
+    portfolioInput.value = state.portfolioUnits;
+    portfolioInput.addEventListener('change', () => {
+      state.portfolioUnits = Math.max(1, parseFloat(portfolioInput.value) || 100);
+      portfolioInput.value = state.portfolioUnits;
+      saveState();
+      renderMarkets();
+      if (state.activeTab === 'audit') renderAuditView();
+      lucide.createIcons();
+    });
+
+    document.getElementById('openCustomModalBtn').addEventListener('click', () => {
+      document.getElementById('customMarketModal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+    document.getElementById('closeCustomModalBtn').addEventListener('click', () => {
+      document.getElementById('customMarketModal').classList.add('hidden');
+    });
+    document.getElementById('customMarketForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('cmTitle').value.trim();
+      const league = document.getElementById('cmLeague').value.trim();
+      const type = document.getElementById('cmType').value;
+      const prob = Math.max(1, Math.min(95, parseInt(document.getElementById('cmProb').value, 10) || 50));
+      const liq = document.getElementById('cmLiq').value;
+      const lineup = document.getElementById('cmLineup').value.trim() || 'הוזן ידנית על ידי המשתמש';
+      const risk = classifyRisk(prob, liq);
+      const liqUsd = liq === 'high' ? 60000 : liq === 'med' ? 22000 : 6000;
+      const liqStatus = liq === 'high' ? 'נזילות גבוהה' : liq === 'med' ? 'נזילות בינונית' : 'נזילות דקה';
+      const newMarket = {
+        id: 'custom_' + Date.now(),
+        sport: 'מותאם אישית',
+        league,
+        titleHe: title,
+        titleEn: title,
+        aliases: [title, league],
+        time: 'הוזן ידנית',
+        type,
+        risk,
+        prob,
+        liquidityUsd: liqUsd,
+        liquidityStatus: liqStatus,
+        spreadCents: liq === 'thin' ? 5 : 2,
+        lineupStatus: lineup,
+        lineups: { home: lineup, away: '—', context: 'שוק שהוזן ידנית למחשבון הסיכון.' },
+        botSummary: `שוק מותאם אישית שדורג אוטומטית כ"${risk}" לפי הסתברות ${prob}% ו${liqStatus}.`
+      };
+      MARKETS.unshift(newMarket);
+      state.customMarkets.unshift(newMarket);
+      saveState();
+      document.getElementById('customMarketModal').classList.add('hidden');
+      document.getElementById('customMarketForm').reset();
+      switchTab('markets');
+      renderAll();
     });
 
     // Boot
