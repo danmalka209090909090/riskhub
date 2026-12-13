@@ -48,7 +48,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-lg font-bold text-white tracking-tight">RiskHub</h1>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">שלב 2 · מנוע סיכון ויומן</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">שלב 3 · Gemini AI וטיפים יומיים</span>
             </div>
             <p class="text-xs text-slate-400">מודיעין לפני משחק, סגלים וניהול חשיפה מהתיק (ללא כסף באפליקציה)</p>
           </div>
@@ -63,6 +63,11 @@
           <button id="openCustomModalBtn" type="button" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
             <i data-lucide="plus" class="w-3.5 h-3.5 text-sky-400"></i>
             <span>שוק ידני</span>
+          </button>
+          <button id="openAiSettingsBtn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-medium transition">
+            <span id="aiKeyDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>הגדרות AI</span>
           </button>
         </div>
 
@@ -150,6 +155,9 @@
       </div>
       <div id="sportFilters" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
 
+      <!-- Daily Tips Section -->
+      <div id="dailyTipsSection" class="bg-[#131a2a] border border-sky-500/25 rounded-2xl p-4 space-y-3"></div>
+
       <div id="marketsGrid" class="flex flex-col gap-3.5"></div>
     </section>
 
@@ -207,6 +215,39 @@
           <input id="cmLineup" type="text" placeholder="למשל: סגל מלא, חלוץ חוזר מפציעה" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition">חשב סיכון והוסף לרשימה</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- AI Settings Modal -->
+  <div id="aiSettingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#131a2a] border border-slate-700 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="text-sm font-bold text-white">חיבור הבוט ל-Google Gemini AI</h3>
+        </div>
+        <button id="closeAiSettingsBtn" type="button" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        הדבק כאן מפתח חינמי מ-<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline hover:text-sky-300">Google AI Studio</a>. המפתח נשמר <strong>בדפדפן שלך בלבד</strong> (localStorage) ולא נשלח לשום שרת צד שלישי.
+      </p>
+      <form id="aiSettingsForm" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Gemini API Key</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white ltr-num focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">מודל</label>
+          <select id="geminiModelSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (מומלץ · מהיר וחינמי)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash (גיבוי)</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition">שמור והפעל AI</button>
+          <button id="clearGeminiKeyBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">נתק מפתח</button>
+        </div>
       </form>
     </div>
   </div>
@@ -587,10 +628,18 @@
       selectedMarketId: 'm1',
       expandedLineups: new Set(['m1']),
       comboLegs: [],
-      chatHistory: []
+      chatHistory: [],
+      geminiApiKey: '',
+      geminiModel: 'gemini-2.5-flash',
+      aiLoading: false,
+      tipsCollapsed: false
     };
 
     // Load safe local state
+    try {
+      state.geminiApiKey = localStorage.getItem('riskhub_gemini_key') || '';
+      state.geminiModel = localStorage.getItem('riskhub_gemini_model') || 'gemini-2.5-flash';
+    } catch (e) {}
     try {
       const saved = localStorage.getItem('riskhub_phase2_state') || localStorage.getItem('riskhub_phase1_state');
       if (saved) {
@@ -980,15 +1029,25 @@
       });
     }
 
+    function updateAiKeyBadge() {
+      const dot = document.getElementById('aiKeyDot');
+      if (dot) {
+        dot.className = state.geminiApiKey
+          ? 'w-2 h-2 rounded-full bg-emerald-400'
+          : 'w-2 h-2 rounded-full bg-slate-500';
+      }
+    }
+
     function buildAiPanelHtml(prefix) {
       const m = MARKETS.find(x => x.id === state.selectedMarketId) || MARKETS[0];
       const riskInfo = RISK_LEVELS[m.risk];
+      const hasAi = Boolean(state.geminiApiKey);
       const msgsHtml = state.chatHistory.map(msg => {
         if (msg.role === 'user') {
           return `<div class="flex justify-start"><div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-sky-500 text-slate-950 px-3.5 py-2 text-xs font-medium leading-relaxed whitespace-pre-line">${msg.text}</div></div>`;
         }
         return `<div class="flex justify-end"><div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-slate-800/90 border border-slate-700/70 text-slate-200 px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line">${msg.text}</div></div>`;
-      }).join('');
+      }).join('') + (state.aiLoading ? `<div class="flex justify-end"><div class="rounded-2xl rounded-tl-sm bg-slate-800/70 border border-slate-700/50 text-sky-300 px-3.5 py-2 text-xs">מנתח עם Gemini AI...</div></div>` : '');
 
       return `
         <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
@@ -997,7 +1056,10 @@
               <i data-lucide="bot" class="w-4 h-4"></i>
             </div>
             <div>
-              <div class="text-xs font-bold text-white">יועץ AI לניהול סיכונים</div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-bold text-white">יועץ AI לניהול סיכונים</span>
+                <button data-open-ai-settings="1" type="button" class="text-[10px] px-1.5 py-0.5 rounded-md border ${hasAi ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'}">${hasAi ? 'Gemini פעיל' : 'חבר Gemini'}</button>
+              </div>
               <div class="text-[11px] text-slate-400 truncate max-w-[210px]">${m.titleHe}</div>
             </div>
           </div>
@@ -1055,18 +1117,91 @@
         });
       });
 
+      document.querySelectorAll('[data-open-ai-settings]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('geminiKeyInput').value = state.geminiApiKey;
+          document.getElementById('geminiModelSelect').value = state.geminiModel;
+          document.getElementById('aiSettingsModal').classList.remove('hidden');
+          lucide.createIcons();
+        });
+      });
+
       ['desktopChatScroll', 'mobileChatScroll'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.scrollTop = el.scrollHeight;
       });
     }
 
-    function handleUserChat(text) {
+    async function callGeminiAi(userText) {
+      const m = MARKETS.find(x => x.id === state.selectedMarketId) || MARKETS[0];
+      const riskInfo = RISK_LEVELS[m.risk];
+      const totalAlloc = getTotalAllocated();
+      const recentTurns = state.chatHistory.slice(-6).map(x => `${x.role === 'user' ? 'משתמש' : 'בוט'}: ${x.text}`).join('\n');
+
+      const prompt = `אתה יועץ AI אנליטי לניהול סיכונים בספורט באפליקציית RiskHub.
+ענה בעברית טבעית, תמציתית ובפנייה בלשון זכר (למשתמש בשם דן). אל תעודד הימורים בכסף אמיתי — תן ניתוח סיכון, נזילות, סגלים והקצאת אחוזים מהתיק בלבד.
+
+נתוני השוק הנבחר:
+- כותרת: ${m.titleHe} (${m.titleEn})
+- ענף וליגה: ${m.sport} · ${m.league} · ${m.type}
+- הסתברות שוק: ${m.prob}% | רמת סיכון: ${m.risk} (הקצאה מומלצת: ${riskInfo.recPct})
+- נזילות: $${m.liquidityUsd.toLocaleString()} (${m.liquidityStatus}, מרווח ${m.spreadCents}¢)
+- סגלים והקשר: ${m.lineups.home} | ${m.lineups.away} | ${m.lineups.context}
+
+מצב התיק היומי של דן:
+- יחידות תיק: ${state.portfolioUnits} | תקרה יומית: ${state.dailyCapPct}% | בשימוש כרגע: ${totalAlloc.toFixed(1)}%
+
+היסטוריה אחרונה:
+${recentTurns}
+
+שאלת המשתמש: ${userText}`;
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.geminiModel)}:generateContent?key=${encodeURIComponent(state.geminiApiKey)}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 450 }
+        })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text).filter(Boolean).join('\n').trim();
+      if (!reply) throw new Error('תגובה ריקה מ-Gemini');
+      return reply;
+    }
+
+    async function handleUserChat(text) {
       state.chatHistory.push({ role: 'user', text });
-      const reply = generateBotReply(text);
-      state.chatHistory.push({ role: 'bot', text: reply });
+      if (!state.geminiApiKey) {
+        const reply = generateBotReply(text);
+        state.chatHistory.push({ role: 'bot', text: reply });
+        renderAiPanels();
+        lucide.createIcons();
+        return;
+      }
+
+      state.aiLoading = true;
       renderAiPanels();
       lucide.createIcons();
+      try {
+        const reply = await callGeminiAi(text);
+        state.chatHistory.push({ role: 'bot', text: reply });
+      } catch (err) {
+        const fallback = generateBotReply(text);
+        state.chatHistory.push({
+          role: 'bot',
+          text: `⚠️ שגיאת חיבור ל-Gemini (${err.message}). מציג תשובת גיבוי:\n${fallback}`
+        });
+      } finally {
+        state.aiLoading = false;
+        renderAiPanels();
+        lucide.createIcons();
+      }
     }
 
     function getComboRiskLevel(probPct) {
@@ -1166,9 +1301,147 @@
       });
     }
 
+    function getDailyTipPicks() {
+      const pool = MARKETS.filter(m => m.type !== 'Combos');
+      const livePool = pool.filter(m => String(m.id).startsWith('pm_'));
+      const src = livePool.length >= 6 ? livePool : pool;
+
+      const safePick = [...src]
+        .filter(m => m.prob >= 60 && m.prob <= 85)
+        .sort((a, b) => b.liquidityUsd - a.liquidityUsd)[0] || src[0];
+
+      const balancedPick = [...src]
+        .filter(m => m.id !== safePick?.id && m.prob >= 45 && m.prob < 60)
+        .sort((a, b) => b.liquidityUsd - a.liquidityUsd)[0] || src.find(m => m.id !== safePick?.id);
+
+      const legA = safePick;
+      const legB = [...src]
+        .filter(m => m.id !== legA?.id && m.prob >= 52 && m.prob <= 78)
+        .sort((a, b) => b.liquidityUsd - a.liquidityUsd)[0] || balancedPick;
+
+      let comboSummary = null;
+      if (legA && legB && legA.id !== legB.id) {
+        const cProb = Math.max(1, Math.round((legA.prob / 100) * (legB.prob / 100) * 100));
+        comboSummary = { legA, legB, prob: cProb, risk: getComboRiskLevel(cProb) };
+      }
+      return { safePick, balancedPick, comboSummary };
+    }
+
+    function renderDailyTips() {
+      const box = document.getElementById('dailyTipsSection');
+      if (!box) return;
+      const { safePick, balancedPick, comboSummary } = getDailyTipPicks();
+
+      const tipsCards = [];
+      if (safePick) tipsCards.push({ label: 'יציב להיום', market: safePick, accent: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10' });
+      if (balancedPick) tipsCards.push({ label: 'ערך מאוזן', market: balancedPick, accent: 'text-amber-300 border-amber-500/30 bg-amber-500/10' });
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="flame" class="w-4 h-4 text-amber-400"></i>
+            <h2 class="text-xs sm:text-sm font-bold text-white">הטיפים היומיים של RiskHub</h2>
+            <span class="text-[11px] text-slate-400">בחירות אוטומטיות לפי נזילות והסתברות</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="notifyStatus" class="hidden text-[11px] text-amber-300"></span>
+            <button id="notifyDailyTipBtn" type="button" class="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-[11px] transition">
+              <i data-lucide="bell" class="w-3 h-3"></i>
+              <span>התראה בדפדפן</span>
+            </button>
+            <button id="toggleTipsBtn" type="button" class="text-[11px] text-slate-400 hover:text-white px-2 py-1">${state.tipsCollapsed ? 'הצג' : 'הסתר'}</button>
+          </div>
+        </div>
+        ${state.tipsCollapsed ? '' : `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            ${tipsCards.map(t => `
+              <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold ${t.accent}">${t.label} · ${t.market.risk}</span>
+                    <span class="text-xs font-bold text-white ltr-num">${t.market.prob}%</span>
+                  </div>
+                  <div class="text-xs font-semibold text-slate-100 line-clamp-2">${t.market.titleHe}</div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[10px] text-slate-400">מומלץ: ${RISK_LEVELS[t.market.risk].recPct}</span>
+                  <button data-tip-consult="${t.market.id}" type="button" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">נתח עם הבוט ←</button>
+                </div>
+              </div>
+            `).join('')}
+            ${comboSummary ? `
+              <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+                <div>
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] px-2 py-0.5 rounded-full border font-semibold text-rose-300 border-rose-500/30 bg-rose-500/10">קומבו יומי · ${comboSummary.risk}</span>
+                    <span class="text-xs font-bold text-white ltr-num">${comboSummary.prob}%</span>
+                  </div>
+                  <div class="text-xs font-semibold text-slate-100 line-clamp-2">${comboSummary.legA.titleHe.split('—')[0].trim()} + ${comboSummary.legB.titleHe.split('—')[0].trim()}</div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[10px] text-slate-400">מומלץ: ${RISK_LEVELS[comboSummary.risk].recPct}</span>
+                  <button id="loadDailyComboBtn" type="button" class="text-[11px] text-amber-300 hover:text-amber-200 font-medium">טען לבונה קומבו ←</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `}
+      `;
+
+      document.getElementById('toggleTipsBtn')?.addEventListener('click', () => {
+        state.tipsCollapsed = !state.tipsCollapsed;
+        renderDailyTips();
+        lucide.createIcons();
+      });
+
+      document.querySelectorAll('[data-tip-consult]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          initBotForMarket(btn.dataset.tipConsult, true);
+          renderMarkets();
+          renderAiPanels();
+          if (window.innerWidth < 1024) document.getElementById('aiMobileModal').classList.remove('hidden');
+          lucide.createIcons();
+        });
+      });
+
+      document.getElementById('loadDailyComboBtn')?.addEventListener('click', () => {
+        if (comboSummary) {
+          state.comboLegs = [comboSummary.legA.id, comboSummary.legB.id];
+          renderComboBar();
+          renderMarkets();
+          lucide.createIcons();
+        }
+      });
+
+      document.getElementById('notifyDailyTipBtn')?.addEventListener('click', async () => {
+        const statusEl = document.getElementById('notifyStatus');
+        const showMsg = (msg, ok = false) => {
+          if (!statusEl) return;
+          statusEl.textContent = msg;
+          statusEl.className = `text-[11px] ${ok ? 'text-emerald-300' : 'text-amber-300'}`;
+          statusEl.classList.remove('hidden');
+        };
+        if (!('Notification' in window)) {
+          showMsg('הדפדפן לא תומך בהתראות');
+          return;
+        }
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted' && safePick) {
+          new Notification('RiskHub · הטיפ היומי', {
+            body: `${safePick.titleHe} (${safePick.prob}% · סיכון ${safePick.risk} · מומלץ ${RISK_LEVELS[safePick.risk].recPct})`
+          });
+          showMsg('התראה נשלחה!', true);
+        } else {
+          showMsg('יש לאשר התראות בדפדפן');
+        }
+      });
+    }
+
     function renderAll() {
+      updateAiKeyBadge();
       renderFilters();
       renderExposureHeader();
+      renderDailyTips();
       renderComboBar();
       renderMarkets();
       renderAiPanels();
@@ -1591,6 +1864,38 @@
     }
 
     document.getElementById('syncPolymarketBtn').addEventListener('click', () => fetchLivePolymarketSports(true));
+
+    document.getElementById('openAiSettingsBtn').addEventListener('click', () => {
+      document.getElementById('geminiKeyInput').value = state.geminiApiKey;
+      document.getElementById('geminiModelSelect').value = state.geminiModel;
+      document.getElementById('aiSettingsModal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+    document.getElementById('closeAiSettingsBtn').addEventListener('click', () => {
+      document.getElementById('aiSettingsModal').classList.add('hidden');
+    });
+    document.getElementById('aiSettingsForm').addEventListener('submit', e => {
+      e.preventDefault();
+      state.geminiApiKey = document.getElementById('geminiKeyInput').value.trim();
+      state.geminiModel = document.getElementById('geminiModelSelect').value;
+      try {
+        localStorage.setItem('riskhub_gemini_key', state.geminiApiKey);
+        localStorage.setItem('riskhub_gemini_model', state.geminiModel);
+      } catch (err) {}
+      document.getElementById('aiSettingsModal').classList.add('hidden');
+      updateAiKeyBadge();
+      renderAiPanels();
+      lucide.createIcons();
+    });
+    document.getElementById('clearGeminiKeyBtn').addEventListener('click', () => {
+      state.geminiApiKey = '';
+      document.getElementById('geminiKeyInput').value = '';
+      try { localStorage.removeItem('riskhub_gemini_key'); } catch (err) {}
+      document.getElementById('aiSettingsModal').classList.add('hidden');
+      updateAiKeyBadge();
+      renderAiPanels();
+      lucide.createIcons();
+    });
 
     // Boot
     initBotForMarket('m1', true);
