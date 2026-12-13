@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RiskHub — מודיעין לפני משחק וניהול סיכונים</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Heebo', 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #e2e8f0;
+    }
+    .ltr-num {
+      direction: ltr;
+      display: inline-block;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header & Bilingual Search -->
+  <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg font-bold text-white tracking-tight">RiskHub</h1>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">שלב 1 · דמו ממשק</span>
+            </div>
+            <p class="text-xs text-slate-400">מודיעין לפני משחק, סגלים וניהול חשיפה מהתיק (ללא כסף באפליקציה)</p>
+          </div>
+        </div>
+
+        <!-- Daily Exposure Cap Meter -->
+        <div class="flex items-center gap-3 bg-[#131a2a] border border-slate-800 rounded-xl px-3.5 py-2">
+          <div class="text-right">
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span>חשיפה יומית מתוכננת</span>
+              <span id="exposureBadge" class="font-semibold text-sky-400 ltr-num">0.0% / 10%</span>
+            </div>
+            <div class="w-40 sm:w-48 h-2 bg-slate-800 rounded-full mt-1.5 overflow-hidden">
+              <div id="exposureBar" class="h-full bg-sky-500 transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="border-r border-slate-800 pr-3 flex flex-col items-center">
+            <label for="capInput" class="text-[10px] text-slate-400">תקרה %</label>
+            <input id="capInput" type="number" min="1" max="50" value="10"
+              class="w-12 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-0.5 text-xs text-center text-white ltr-num focus:outline-none focus:border-sky-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Search Bar + Mobile AI Button -->
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text"
+            placeholder="חפש קבוצה, שחקן או ליגה בעברית או באנגלית (למשל: ברצלונה, Barcelona, לברון, NBA, הפועל)..."
+            class="w-full bg-[#131a2a] border border-slate-700/80 rounded-xl pr-10 pl-10 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition" />
+          <button id="clearSearchBtn" type="button" title="נקה חיפוש"
+            class="hidden absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <button id="openMobileAiBtn" type="button"
+          class="lg:hidden flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm shrink-0 transition">
+          <i data-lucide="bot" class="w-4 h-4"></i>
+          <span>בוט AI</span>
+        </button>
+      </div>
+
+      <!-- Dual Filters: Risk Levels + Market Types -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-0.5">
+        <!-- 5 Risk Levels -->
+        <div id="riskFilters" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
+        <!-- Market Types -->
+        <div id="typeFilters" class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Guardrail Alert Banner (Dynamic) -->
+  <div id="guardrailBanner" class="hidden max-w-7xl w-full mx-auto px-4 pt-3">
+    <div id="guardrailInner" class="rounded-xl px-4 py-2.5 text-sm flex items-center justify-between gap-3 border"></div>
+  </div>
+
+  <!-- Combo Builder Bar (Dynamic when legs selected) -->
+  <div id="comboBar" class="hidden max-w-7xl w-full mx-auto px-4 pt-3">
+    <div id="comboBarInner" class="bg-[#131a2a] border border-sky-500/40 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg"></div>
+  </div>
+
+  <!-- Main Workspace: Market Cards (Left/Center) + AI Consultant Panel (Right/Side) -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+    <!-- Markets Feed -->
+    <section class="lg:col-span-8 flex flex-col gap-4">
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <span id="resultsCount">מציג 8 שווקים</span>
+        <span class="hidden sm:inline">נתוני דמה מבוססי מבנה פולימרקט · לחיצה על כרטיס פותחת התייעצות בוט</span>
+      </div>
+
+      <div id="marketsGrid" class="flex flex-col gap-3.5"></div>
+    </section>
+
+    <!-- Always-On AI Consultant Panel (Desktop) -->
+    <aside id="aiDesktopPanel" class="hidden lg:flex lg:col-span-4 flex-col bg-[#131a2a] border border-slate-800 rounded-2xl sticky top-44 h-[calc(100vh-12rem)] min-h-[480px] overflow-hidden shadow-xl">
+      <!-- Filled by JS -->
+    </aside>
+
+  </main>
+
+  <!-- Mobile AI Drawer -->
+  <div id="aiMobileModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 lg:hidden">
+    <div id="aiMobileContent" class="w-full sm:max-w-lg bg-[#131a2a] border-t sm:border border-slate-700 rounded-t-2xl sm:rounded-2xl h-[82vh] flex flex-col overflow-hidden">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+
+  <script>
+    // Risk Level Config (Exact 5 levels requested)
+    const RISK_LEVELS = {
+      'קל': {
+        badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+        dot: 'bg-emerald-400',
+        recPct: '4%–5%',
+        defaultAlloc: 4.5,
+        desc: 'סגל מלא, נזילות עמוקה ויתרון מובהק'
+      },
+      'נוח': {
+        badge: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+        dot: 'bg-sky-400',
+        recPct: '2.5%–3.5%',
+        defaultAlloc: 3.0,
+        desc: 'יתרון איכותי ברור עם משתנה משני אחד'
+      },
+      'בינוני': {
+        badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+        dot: 'bg-amber-400',
+        recPct: '1.5%–2%',
+        defaultAlloc: 1.5,
+        desc: 'שוק מאוזן או תלות בנתוני טרום-משחק'
+      },
+      'קשה': {
+        badge: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+        dot: 'bg-orange-400',
+        recPct: '0.5%–1%',
+        defaultAlloc: 1.0,
+        desc: 'אי-ודאות גבוהה בסגלים או נזילות דקה'
+      },
+      'מסוכן': {
+        badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
+        dot: 'bg-rose-400',
+        recPct: 'עד 0.5%',
+        defaultAlloc: 0.5,
+        desc: 'תנודתיות חריגה או תרחיש הפתעה קיצוני'
+      }
+    };
+
+    const MARKET_TYPES = ['הכל', 'משחק מלא', 'מחציות ורבעים', 'Player Props', 'Futures', 'Combos'];
+
+    // Bilingual Sample Markets Dataset
+    const MARKETS = [
+      {
+        id: 'm1',
+        sport: 'כדורגל',
+        league: 'Premier League · אנגליה',
+        titleHe: 'מנצ׳סטר סיטי נגד צ׳לסי — ניצחון סיטי',
+        titleEn: 'Manchester City vs Chelsea — Man City Moneyline',
+        aliases: ['סיטי', 'צ\'לסי', 'צלסי', 'מנצסטר', 'פרמייר ליג', 'city', 'chelsea', 'epl', 'premier league', 'soccer'],
+        time: 'היום · 19:30',
+        type: 'משחק מלא',
+        risk: 'קל',
+        prob: 64,
+        liquidityUsd: 142000,
+        liquidityStatus: 'נזילות גבוהה',
+        spreadCents: 1,
+        lineupStatus: 'הרכבים משוערים חזקים',
+        lineups: {
+          home: 'סיטי: סגל מלא בהתקפה (הולאנד, פודן, דה בריינה כשירים).',
+          away: 'צ׳לסי: חיסור משמעותי בעמדת המגן הימני + קשר מרכזי בספק.',
+          context: 'סיטי עם 5 ימי מנוחה בבית; צ׳לסי שיחקה לפני 3 ימים.'
+        },
+        botSummary: 'נזילות עמוקה ויתרון ביתיות + מנוחה מובהק לסיטי. הפציעה באגף של צ׳לסי מחזקת את היציבות של הרמה הזו.'
+      },
+      {
+        id: 'm2',
+        sport: 'כדורגל',
+        league: 'La Liga · ספרד',
+        titleHe: 'ברצלונה נגד אתלטיק בילבאו — ברצלונה עדיפות -1.5',
+        titleEn: 'FC Barcelona vs Athletic Bilbao — Barca -1.5 Spread',
+        aliases: ['ברצלונה', 'בארסה', 'ברסה', 'בילבאו', 'לה ליגה', 'barcelona', 'barca', 'fcb', 'la liga', 'bilbao'],
+        time: 'היום · 22:00',
+        type: 'משחק מלא',
+        risk: 'נוח',
+        prob: 61,
+        liquidityUsd: 68500,
+        liquidityStatus: 'נזילות גבוהה',
+        spreadCents: 2,
+        lineupStatus: 'ממתין להרכב סופי',
+        lineups: {
+          home: 'ברצלונה: שלישיית ההתקפה פותחת, שחקן כנף מחליף פצוע.',
+          away: 'בילבאו: חסרה בלם פותח עקב צהובים.',
+          context: 'ברצלונה כבשה 2+ שערים ב-4 מ-5 משחקי הבית האחרונים.'
+        },
+        botSummary: 'יתרון איכותי ברור וחיסור בהגנת בילבאו, אבל עדיפות -1.5 דורשת ניצחון ב-2 שערים ולכן מתאימה לרמת "נוח".'
+      },
+      {
+        id: 'm3',
+        sport: 'פוטבול',
+        league: 'NFL · ארה״ב',
+        titleHe: 'קנזס סיטי צ׳יפס נגד סינסינטי בנגלס — מנצחת מחצית 1',
+        titleEn: 'Kansas City Chiefs vs Cincinnati Bengals — 1st Half Winner',
+        aliases: ['צ\'יפס', 'ציפס', 'קנזס', 'בנגלס', 'סינסינטי', 'פוטבול', 'nfl', 'chiefs', 'bengals', 'mahomes'],
+        time: 'היום · 20:00',
+        type: 'מחציות ורבעים',
+        risk: 'בינוני',
+        prob: 55,
+        liquidityUsd: 43000,
+        liquidityStatus: 'נזילות טובה',
+        spreadCents: 2,
+        lineupStatus: 'דוח פציעות מעודכן',
+        lineups: {
+          home: 'צ׳יפס: מהומס וקלסי כשירים; תופס משני מוגבל באימון.',
+          away: 'בנגלס: קו התקפה כמעט מלא, מגן פינה בספק.',
+          context: 'רוחות של 22 קמ״ש באצטדיון — עשוי להאט מסירות ארוכות.'
+        },
+        botSummary: 'משחק שקול יחסית עם השפעת מזג אוויר על משחק המסירה. הקצאה מדודה של 1.5%–2% מתאימה כאן.'
+      },
+      {
+        id: 'm4',
+        sport: 'כדורסל',
+        league: 'NBA · ארה״ב',
+        titleHe: 'לברון ג׳יימס — מעל 25.5 נקודות (לייקרס נגד סאנס)',
+        titleEn: 'LeBron James — Over 25.5 Points (Lakers vs Suns)',
+        aliases: ['לברון', 'ג\'יימס', 'לייקרס', 'סאנס', 'כדורסל', 'lebron', 'lakers', 'suns', 'nba', 'props'],
+        time: 'הלילה · 03:30',
+        type: 'Player Props',
+        risk: 'קשה',
+        prob: 41,
+        liquidityUsd: 6800,
+        liquidityStatus: 'נזילות דקה',
+        spreadCents: 5,
+        lineupStatus: 'Questionable · בדיקת חימום',
+        lineups: {
+          home: 'לייקרס: לברון מופיע כ-Questionable בקרסול; דייוויס פותח.',
+          away: 'סאנס: סגל מלא, שומרי כנף אגרסיביים.',
+          context: 'משחק Back-to-Back שני תוך 24 שעות — סיכון להגבלת דקות.'
+        },
+        botSummary: 'שני דגלים אדומים: עומס של Back-to-Back ונזילות דקה ($6.8K) שגורמת למרווח רחב. לא מומלץ לחשיפה גבוהה.'
+      },
+      {
+        id: 'm5',
+        sport: 'טניס',
+        league: 'ATP Tour · גברים',
+        titleHe: 'קרלוס אלקרס נגד יאניק סינר — ניצחון אלקרס 3:0',
+        titleEn: 'Carlos Alcaraz vs Jannik Sinner — Alcaraz Exact 3-0 Sets',
+        aliases: ['אלקרס', 'סינר', 'טניס', 'alcaraz', 'sinner', 'tennis', 'atp'],
+        time: 'מחר · 16:00',
+        type: 'Player Props',
+        risk: 'מסוכן',
+        prob: 24,
+        liquidityUsd: 4100,
+        liquidityStatus: 'נזילות דקה',
+        spreadCents: 6,
+        lineupStatus: 'בדיקת כושר לאחר משחק ארוך',
+        lineups: {
+          home: 'אלקרס: שיחק 4 שעות ורבע בחצי הגמר לפני יומיים.',
+          away: 'סינר: 92% שמירה על הגשות בטורניר עד כה.',
+          context: 'מאזן ראש-בראש צמוד מאוד; תרחיש של 3 מערכות חלקות בעל סבירות נמוכה.'
+        },
+        botSummary: 'סיכון קיצוני: גם דורש תוצאה מדויקת מול יריב שווה כוחות וגם ספר ההזמנות דק מאוד. חשיפה מקסימלית 0.5% או דילוג.'
+      },
+      {
+        id: 'm6',
+        sport: 'כדורגל',
+        league: 'Champions League · אירופה',
+        titleHe: 'ליגת האלופות — העפלת ריאל מדריד לחצי הגמר',
+        titleEn: 'UEFA Champions League — Real Madrid to Reach Semifinals',
+        aliases: ['ריאל', 'מדריד', 'אלופות', 'ליגת האלופות', 'real madrid', 'ucl', 'champions league', 'futures'],
+        time: 'שוק עונתי · Futures',
+        type: 'Futures',
+        risk: 'נוח',
+        prob: 68,
+        liquidityUsd: 310000,
+        liquidityStatus: 'נזילות עמוקה',
+        spreadCents: 1,
+        lineupStatus: 'מעקב סגל עונתי',
+        lineups: {
+          home: 'ריאל מדריד: סגל עמוק עם ויניסיוס, אמבפה ובלינגהם בכושר מלא.',
+          away: 'הגרלה נוחה יחסית בשלב הנוקאאוט הקרוב.',
+          context: 'שוק ארוך טווח — היתרון הוא שאפשר למכור חלקית אם ההסתברות קופצת.'
+        },
+        botSummary: 'נזילות מצוינת ($310K) וסגל עמוק. שים לב שזה הון ש"ננעל" לתקופה ממושכת יותר משוק יומי.'
+      },
+      {
+        id: 'm7',
+        sport: 'כדורסל',
+        league: 'ליגת העל / יורוליג',
+        titleHe: 'הפועל תל אביב נגד מכבי תל אביב — סך נקודות מעל 164.5',
+        titleEn: 'Hapoel Tel Aviv vs Maccabi Tel Aviv — Total Over 164.5',
+        aliases: ['הפועל', 'מכבי', 'תל אביב', 'דרבי', 'כדורסל', 'hapoel', 'maccabi', 'tel aviv', 'derby'],
+        time: 'היום · 21:00',
+        type: 'משחק מלא',
+        risk: 'בינוני',
+        prob: 52,
+        liquidityUsd: 14200,
+        liquidityStatus: 'נזילות בינונית',
+        spreadCents: 3,
+        lineupStatus: 'רכז פותח חוזר מפציעה',
+        lineups: {
+          home: 'הפועל ת״א: קצב משחק מהיר בבית (ממוצע 88 נקודות), רכז פותח חוזר.',
+          away: 'מכבי ת״א: קליעה טובה משלוש, אבל רוטציה קצרה בצבע.',
+          context: 'משחקי דרבי נוטים לפעמים להאטה ברבע הרביעי בגלל עבירות ועצבים.'
+        },
+        botSummary: 'הקצב ההתקפי תומך ב-Over, אבל אופי של דרבי יוצר תנודתיות. מומלץ לחכות לרשימת ה-12 הסופית לפני כניסה.'
+      },
+      {
+        id: 'm8',
+        sport: 'כדורסל',
+        league: 'NBA Awards · ארה״ב',
+        titleHe: 'פרס ה-MVP של ה-NBA 2026/27 — ניקולה יוקיץ׳',
+        titleEn: 'NBA MVP 2026/27 Winner — Nikola Jokic',
+        aliases: ['יוקיץ', 'יוקיץ\'', 'דנבר', 'mvp', 'jokic', 'nuggets', 'nba', 'futures'],
+        time: 'שוק עונתי · Futures',
+        type: 'Futures',
+        risk: 'קשה',
+        prob: 36,
+        liquidityUsd: 520000,
+        liquidityStatus: 'נזילות עמוקה',
+        spreadCents: 1,
+        lineupStatus: 'חוק 65 המשחקים',
+        lineups: {
+          home: 'יוקיץ׳: מוביל מדדי יעילות בליגה.',
+          away: 'תחרות צמודה מצד 3 מועמדים נוספים.',
+          context: 'סיכון פציעה או מנוחה שימנעו הגעה לסף 65 המשחקים לזכאות.'
+        },
+        botSummary: 'שוק סחיר מאוד, אבל בגלל חוק 65 המשחקים ותלות בעייפות עונה שלמה — מדורג כ"קשה" עם חשיפה נמוכה.'
+      },
+      {
+        id: 'm9',
+        sport: 'כדורגל',
+        league: 'Combo · אירופה',
+        titleHe: 'קומבו 2 רגליים: ניצחון מנצ׳סטר סיטי + ברצלונה עדיפות -1.5',
+        titleEn: '2-Leg Combo: Man City ML + Barca -1.5 Spread',
+        aliases: ['קומבו', 'שילוב', 'סיטי', 'ברצלונה', 'combo', 'parlay', 'city', 'barca', 'barcelona'],
+        time: 'היום · 19:30–22:00',
+        type: 'Combos',
+        risk: 'קשה',
+        prob: 39,
+        liquidityUsd: 24500,
+        liquidityStatus: 'נזילות בינונית',
+        spreadCents: 3,
+        lineupStatus: 'תלוי ב-2 הרכבים',
+        lineups: {
+          home: 'רגל 1 (סיטי): סגל מלא בבית מול צ׳לסי עייפה (64%).',
+          away: 'רגל 2 (ברצלונה): יתרון איכותי מול בילבאו ללא בלם פותח (61%).',
+          context: 'מכפלת הסתברויות משוקללת ~39% — רמת סיכון "קשה", אבל סיכוי פגיעה ריאלי עם הקצאה קטנה.'
+        },
+        botSummary: 'קומבו מאוזן יחסית: שתי הרגליים איכותיות, אבל בגלל ששתיהן חייבות להתקיים ההסתברות יורדת ל-39%. חשיפה מומלצת: 0.5%–1%.'
+      },
+      {
+        id: 'm10',
+        sport: 'משולב',
+        league: 'High-Upside Combo · 3 רגליים',
+        titleHe: 'קומבו מסוכן (3 רגליים): הפועל ת״א Over + לברון +25.5 + אלקרס 3:0',
+        titleEn: '3-Leg High-Risk Combo: Hapoel Over + LeBron + Alcaraz 3-0',
+        aliases: ['קומבו', 'מסוכן', 'שילוב', 'הפועל', 'לברון', 'אלקרס', 'combo', 'parlay', 'hapoel', 'lebron', 'alcaraz'],
+        time: 'היום ומחר',
+        type: 'Combos',
+        risk: 'מסוכן',
+        prob: 12,
+        liquidityUsd: 5200,
+        liquidityStatus: 'נזילות דקה',
+        spreadCents: 6,
+        lineupStatus: 'סיכון מצטבר גבוה',
+        lineups: {
+          home: 'רגל 1+2: דרבי ת״א Over 164.5 (52%) + לברון מעל 25.5 (41%, Questionable).',
+          away: 'רגל 3: אלקרס 3:0 חלק מול סינר (24%).',
+          context: 'קומבו בעל סיכוי פגיעה נמוך (~12%) אך אפסייד גבוה — חובה לשמור על חשיפה מזערית של עד 0.5%.'
+        },
+        botSummary: 'קומבו אגרסיבי מאוד: גם אם רגל אחת נראית טובה, 3 תנאים במקביל מכפילים את הסיכון. אם נכנסים — רק כחלק קטן מאוד מהתיק (עד 0.5%).'
+      }
+    ];
+
+    // App State
+    let state = {
+      searchQuery: '',
+      riskFilter: 'הכל',
+      typeFilter: 'הכל',
+      dailyCapPct: 10,
+      watchlist: {}, // { marketId: allocatedPct }
+      selectedMarketId: 'm1',
+      expandedLineups: new Set(['m1']),
+      comboLegs: [],
+      chatHistory: []
+    };
+
+    // Load safe local state
+    try {
+      const saved = localStorage.getItem('riskhub_phase1_state');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (typeof parsed.dailyCapPct === 'number') state.dailyCapPct = parsed.dailyCapPct;
+        if (parsed.watchlist && typeof parsed.watchlist === 'object') state.watchlist = parsed.watchlist;
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('riskhub_phase1_state', JSON.stringify({
+          dailyCapPct: state.dailyCapPct,
+          watchlist: state.watchlist
+        }));
+      } catch (e) {}
+    }
+
+    // Init bot message for selected market
+    function initBotForMarket(marketId, announce = false) {
+      const m = MARKETS.find(x => x.id === marketId) || MARKETS[0];
+      state.selectedMarketId = m.id;
+      if (state.chatHistory.length === 0 || announce) {
+        const riskInfo = RISK_LEVELS[m.risk];
+        state.chatHistory.push({
+          role: 'bot',
+          text: `התמקדתי ב-${m.titleHe} (רמת סיכון: ${m.risk} · ${m.prob}%). ${m.botSummary} המלצת התיק לשוק הזה היא ${riskInfo.recPct}. מה תרצה לבדוק?`
+        });
+      }
+    }
+
+    // Smart AI Consultant Reply Engine (Context-aware to selected market & portfolio)
+    function generateBotReply(userText) {
+      const m = MARKETS.find(x => x.id === state.selectedMarketId) || MARKETS[0];
+      const riskInfo = RISK_LEVELS[m.risk];
+      const totalAlloc = getTotalAllocated();
+      const q = userText.toLowerCase();
+
+      if (q.includes('סגל') || q.includes('פציע') || q.includes('הרכב') || q.includes('lineup')) {
+        return `פירוט סגלים עבור ${m.titleHe}:\n• ${m.lineups.home}\n• ${m.lineups.away}\n• הקשר: ${m.lineups.context}`;
+      }
+      if (q.includes('נזילות') || q.includes('ספר') || q.includes('עומק') || q.includes('liquid')) {
+        const warn = m.liquidityUsd < 15000 ? 'שים לב: הנזילות דקה יחסית ($' + m.liquidityUsd.toLocaleString() + ') עם מרווח של ' + m.spreadCents + '¢ — כדאי להיזהר מהזמנות Market ולהעדיף Limit.' : 'הנזילות תקינה וגבוהה ($' + m.liquidityUsd.toLocaleString() + ') עם מרווח צר של ' + m.spreadCents + '¢.';
+        return `${warn} זה אחד השיקולים שמיקמו את השוק ברמת "${m.risk}".`;
+      }
+      if (q.includes('אחוז') || q.includes('תיק') || q.includes('חשיפה') || q.includes('כמה') || q.includes('סיכון')) {
+        const remaining = Math.max(0, state.dailyCapPct - totalAlloc).toFixed(1);
+        return `לרמת סיכון "${m.risk}" ההקצאה המומלצת היא ${riskInfo.recPct} מהתיק. כרגע יש לך ${totalAlloc.toFixed(1)}% בשימוש מתוך תקרה יומית של ${state.dailyCapPct}% (נותרו ${remaining}% פנויים להיום).`;
+      }
+      if (q.includes('למה') || q.includes('דירוג') || q.includes('רמה')) {
+        return `השוק דורג כ"${m.risk}" (${riskInfo.desc}) בגלל השילוב בין הסתברות השוק (${m.prob}%), מצב הסגלים (${m.lineupStatus}) ורמת הנזילות (${m.liquidityStatus}).`;
+      }
+      return `לגבי ${m.titleHe}: ההסתברות המשוקללת כרגע היא ${m.prob}% ברמת סיכון "${m.risk}". אם תרצה, אפשר לשאול אותי ספציפית על הסגלים, על הנזילות או על אחוז החשיפה מהתיק.`;
+    }
+
+    function getTotalAllocated() {
+      return Object.values(state.watchlist).reduce((acc, v) => acc + Number(v || 0), 0);
+    }
+
+    function filterMarkets() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return MARKETS.filter(m => {
+        if (state.riskFilter !== 'הכל' && m.risk !== state.riskFilter) return false;
+        if (state.typeFilter !== 'הכל' && m.type !== state.typeFilter) return false;
+        if (!q) return true;
+        const haystack = [
+          m.titleHe, m.titleEn, m.sport, m.league, m.type, m.risk,
+          m.lineups.home, m.lineups.away, ...m.aliases
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    function renderFilters() {
+      const riskOptions = ['הכל', 'קל', 'נוח', 'בינוני', 'קשה', 'מסוכן'];
+      const riskContainer = document.getElementById('riskFilters');
+      riskContainer.innerHTML = riskOptions.map(r => {
+        const active = state.riskFilter === r;
+        const info = RISK_LEVELS[r];
+        const dotHtml = info ? `<span class="w-2 h-2 rounded-full ${info.dot}"></span>` : '';
+        const cls = active
+          ? 'bg-sky-500 text-slate-950 border-sky-400 font-semibold'
+          : 'bg-[#131a2a] text-slate-300 border-slate-800 hover:border-slate-600';
+        return `<button data-risk="${r}" class="risk-pill shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs transition ${cls}">${dotHtml}<span>${r === 'הכל' ? 'כל הרמות' : r}</span></button>`;
+      }).join('');
+
+      const typeContainer = document.getElementById('typeFilters');
+      typeContainer.innerHTML = MARKET_TYPES.map(t => {
+        const active = state.typeFilter === t;
+        const cls = active
+          ? 'bg-slate-200 text-slate-950 border-slate-100 font-semibold'
+          : 'bg-[#131a2a] text-slate-400 border-slate-800 hover:border-slate-600 hover:text-slate-200';
+        return `<button data-type="${t}" class="type-pill shrink-0 px-3 py-1.5 rounded-xl border text-xs transition ${cls}">${t === 'הכל' ? 'כל השווקים' : t}</button>`;
+      }).join('');
+
+      document.querySelectorAll('.risk-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.riskFilter = btn.dataset.risk;
+          renderAll();
+        });
+      });
+      document.querySelectorAll('.type-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.typeFilter = btn.dataset.type;
+          renderAll();
+        });
+      });
+    }
+
+    function renderExposureHeader() {
+      const total = getTotalAllocated();
+      const cap = state.dailyCapPct;
+      const pctOfCap = Math.min(100, (total / Math.max(1, cap)) * 100);
+      const badge = document.getElementById('exposureBadge');
+      const bar = document.getElementById('exposureBar');
+      const banner = document.getElementById('guardrailBanner');
+      const inner = document.getElementById('guardrailInner');
+
+      badge.textContent = `${total.toFixed(1)}% / ${cap}%`;
+      bar.style.width = `${pctOfCap}%`;
+
+      // Check guardrails
+      const overCap = total > cap;
+      const highRiskOverAllocated = Object.entries(state.watchlist).some(([id, val]) => {
+        const m = MARKETS.find(x => x.id === id);
+        return m && (m.risk === 'קשה' || m.risk === 'מסוכן') && val > 1.5;
+      });
+
+      if (overCap) {
+        badge.className = 'font-semibold text-rose-400 ltr-num';
+        bar.className = 'h-full bg-rose-500 transition-all duration-300 rounded-full';
+        banner.classList.remove('hidden');
+        inner.className = 'rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 border bg-rose-500/10 border-rose-500/30 text-rose-300';
+        inner.innerHTML = `<div class="flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i><span><strong>חריגה מתקרת הסיכון היומית:</strong> הקצית ${total.toFixed(1)}% מהתיק (מעל התקרה של ${cap}%). מומלץ לצמצם חשיפה.</span></div>`;
+      } else if (highRiskOverAllocated) {
+        badge.className = 'font-semibold text-amber-400 ltr-num';
+        bar.className = 'h-full bg-amber-500 transition-all duration-300 rounded-full';
+        banner.classList.remove('hidden');
+        inner.className = 'rounded-xl px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 border bg-amber-500/10 border-amber-500/30 text-amber-300';
+        inner.innerHTML = `<div class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i><span><strong>אזהרת פער סיכון:</strong> הקצית מעל 1.5% לשוק בדירוג "קשה" או "מסוכן".</span></div>`;
+      } else {
+        badge.className = 'font-semibold text-sky-400 ltr-num';
+        bar.className = 'h-full bg-sky-500 transition-all duration-300 rounded-full';
+        banner.classList.add('hidden');
+      }
+    }
+
+    function renderMarkets() {
+      const filtered = filterMarkets();
+      const grid = document.getElementById('marketsGrid');
+      const countEl = document.getElementById('resultsCount');
+      countEl.textContent = `מציג ${filtered.length} מתוך ${MARKETS.length} שווקים`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="bg-[#131a2a] border border-slate-800 rounded-2xl p-8 text-center">
+            <p class="text-slate-300 font-medium mb-1">לא נמצאו שווקים תואמים לחיפוש או לסינון</p>
+            <p class="text-xs text-slate-400 mb-4">נסה לחפש שם קבוצה או שחקן בעברית או באנגלית, או לאפס את הפילטרים.</p>
+            <button id="resetAllBtn" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-semibold hover:bg-sky-400 transition">איפוס סינון וחיפוש</button>
+          </div>
+        `;
+        document.getElementById('resetAllBtn').addEventListener('click', () => {
+          state.searchQuery = '';
+          state.riskFilter = 'הכל';
+          state.typeFilter = 'הכל';
+          document.getElementById('searchInput').value = '';
+          document.getElementById('clearSearchBtn').classList.add('hidden');
+          renderAll();
+        });
+        return;
+      }
+
+      grid.innerHTML = filtered.map(m => {
+        const riskInfo = RISK_LEVELS[m.risk];
+        const isSelected = state.selectedMarketId === m.id;
+        const isExpanded = state.expandedLineups.has(m.id);
+        const inWatchlist = Object.prototype.hasOwnProperty.call(state.watchlist, m.id);
+        const allocVal = inWatchlist ? state.watchlist[m.id] : riskInfo.defaultAlloc;
+        const isThinLiq = m.liquidityUsd < 15000;
+
+        return `
+          <article class="bg-[#131a2a] border ${isSelected ? 'border-sky-500/70 ring-1 ring-sky-500/20' : 'border-slate-800 hover:border-slate-700'} rounded-2xl p-4 transition">
+            <!-- Top Meta Row -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="flex items-center gap-2 text-xs text-slate-400">
+                <span class="px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-200 font-medium">${m.sport}</span>
+                <span>${m.league}</span>
+                <span>·</span>
+                <span>${m.time}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">${m.type}</span>
+                <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold flex items-center gap-1.5 ${riskInfo.badge}">
+                  <span class="w-1.5 h-1.5 rounded-full ${riskInfo.dot}"></span>
+                  <span>סיכון: ${m.risk}</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Title & Implied Probability -->
+            <div class="flex items-start justify-between gap-4 mb-3">
+              <div>
+                <h2 class="text-base font-bold text-white leading-snug">${m.titleHe}</h2>
+                <p class="text-xs text-slate-400 mt-0.5 ltr-num text-right">${m.titleEn}</p>
+              </div>
+              <div class="shrink-0 text-left bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5">
+                <div class="text-[10px] text-slate-400">הסתברות שוק</div>
+                <div class="text-base font-bold text-white ltr-num">${m.prob}¢ <span class="text-xs font-normal text-slate-400">(${m.prob}%)</span></div>
+              </div>
+            </div>
+
+            <!-- Liquidity + Recommended % Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs mb-3">
+              <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-slate-400">נזילות ומרווח</span>
+                <span class="font-medium ${isThinLiq ? 'text-amber-400' : 'text-emerald-400'}">${m.liquidityStatus} (<span class="ltr-num">$${(m.liquidityUsd/1000).toFixed(1)}K</span>)</span>
+              </div>
+              <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-slate-400">סגלים</span>
+                <span class="font-medium text-slate-200">${m.lineupStatus}</span>
+              </div>
+              <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl px-3 py-2 flex items-center justify-between">
+                <span class="text-slate-400">מומלץ מהתיק</span>
+                <span class="font-semibold text-sky-400">${riskInfo.recPct}</span>
+              </div>
+            </div>
+
+            <!-- Lineups & Pre-Match Intel Panel (Toggleable) -->
+            <div class="border border-slate-800/90 rounded-xl bg-slate-900/40 overflow-hidden mb-3">
+              <button data-toggle-lineup="${m.id}" type="button"
+                class="w-full px-3.5 py-2 flex items-center justify-between text-xs text-slate-300 hover:bg-slate-800/40 transition">
+                <span class="flex items-center gap-1.5 font-medium">
+                  <i data-lucide="users" class="w-3.5 h-3.5 text-sky-400"></i>
+                  <span>פאנל סגלים, חיסורים ומידע לפני משחק</span>
+                </span>
+                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+              </button>
+              ${isExpanded ? `
+                <div class="px-3.5 pb-3 pt-1 text-xs text-slate-300 space-y-1.5 border-t border-slate-800/70">
+                  <p>• ${m.lineups.home}</p>
+                  <p>• ${m.lineups.away}</p>
+                  <p class="text-slate-400">• <strong>הקשר:</strong> ${m.lineups.context}</p>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Action Footer: Portfolio Allocation + AI Consult -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <div class="flex items-center gap-2">
+                ${inWatchlist ? `
+                  <div class="flex items-center gap-1.5 bg-sky-500/10 border border-sky-500/30 rounded-xl px-2.5 py-1.5">
+                    <span class="text-xs text-sky-300">חשיפה בתיק:</span>
+                    <input data-alloc-input="${m.id}" type="number" step="0.5" min="0.5" max="20" value="${allocVal}"
+                      class="w-14 bg-slate-950 border border-slate-700 rounded-lg px-1.5 py-0.5 text-xs text-center text-white ltr-num focus:outline-none focus:border-sky-400" />
+                    <span class="text-xs text-sky-300">%</span>
+                    <button data-remove-watch="${m.id}" type="button" title="הסר מהתיק היומי" class="text-slate-400 hover:text-rose-400 mr-1">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                ` : `
+                  <button data-add-watch="${m.id}" type="button"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5 text-sky-400"></i>
+                    <span>סמן בתיק היומי (${riskInfo.defaultAlloc}%)</span>
+                  </button>
+                `}
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${m.type !== 'Combos' ? `
+                  <button data-combo-toggle="${m.id}" type="button"
+                    class="flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-medium transition ${state.comboLegs.includes(m.id) ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'}">
+                    <i data-lucide="${state.comboLegs.includes(m.id) ? 'check' : 'layers'}" class="w-3.5 h-3.5"></i>
+                    <span>${state.comboLegs.includes(m.id) ? 'בקומבו' : '+ לקומבו'}</span>
+                  </button>
+                ` : ''}
+                <button data-consult="${m.id}" type="button"
+                  class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+                  <i data-lucide="bot" class="w-3.5 h-3.5"></i>
+                  <span>התייעץ עם הבוט</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Attach card listeners
+      document.querySelectorAll('[data-toggle-lineup]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.toggleLineup;
+          if (state.expandedLineups.has(id)) state.expandedLineups.delete(id);
+          else state.expandedLineups.add(id);
+          renderMarkets();
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-add-watch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.addWatch;
+          const m = MARKETS.find(x => x.id === id);
+          state.watchlist[id] = RISK_LEVELS[m.risk].defaultAlloc;
+          saveState();
+          renderExposureHeader();
+          renderMarkets();
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-remove-watch]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          delete state.watchlist[btn.dataset.removeWatch];
+          saveState();
+          renderExposureHeader();
+          renderMarkets();
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-alloc-input]').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const val = Math.max(0.5, Math.min(50, parseFloat(inp.value) || 0.5));
+          state.watchlist[inp.dataset.allocInput] = val;
+          saveState();
+          renderExposureHeader();
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-combo-toggle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.comboToggle;
+          if (state.comboLegs.includes(id)) {
+            state.comboLegs = state.comboLegs.filter(x => x !== id);
+          } else if (state.comboLegs.length < 5) {
+            state.comboLegs.push(id);
+          }
+          renderComboBar();
+          renderMarkets();
+          lucide.createIcons();
+        });
+      });
+
+      document.querySelectorAll('[data-consult]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.consult;
+          initBotForMarket(id, true);
+          renderMarkets();
+          renderAiPanels();
+          if (window.innerWidth < 1024) {
+            document.getElementById('aiMobileModal').classList.remove('hidden');
+          }
+          lucide.createIcons();
+        });
+      });
+    }
+
+    function buildAiPanelHtml(prefix) {
+      const m = MARKETS.find(x => x.id === state.selectedMarketId) || MARKETS[0];
+      const riskInfo = RISK_LEVELS[m.risk];
+      const msgsHtml = state.chatHistory.map(msg => {
+        if (msg.role === 'user') {
+          return `<div class="flex justify-start"><div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-sky-500 text-slate-950 px-3.5 py-2 text-xs font-medium leading-relaxed whitespace-pre-line">${msg.text}</div></div>`;
+        }
+        return `<div class="flex justify-end"><div class="max-w-[90%] rounded-2xl rounded-tl-sm bg-slate-800/90 border border-slate-700/70 text-slate-200 px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line">${msg.text}</div></div>`;
+      }).join('');
+
+      return `
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+              <i data-lucide="bot" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white">יועץ AI לניהול סיכונים</div>
+              <div class="text-[11px] text-slate-400 truncate max-w-[210px]">${m.titleHe}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] px-2 py-0.5 rounded-full border ${riskInfo.badge}">${m.risk}</span>
+            ${prefix === 'mobile' ? `<button id="closeMobileAiBtn" type="button" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>` : ''}
+          </div>
+        </div>
+
+        <div id="${prefix}ChatScroll" class="flex-1 overflow-y-auto p-3.5 space-y-3">
+          ${msgsHtml}
+        </div>
+
+        <div class="p-3 border-t border-slate-800 bg-slate-900/50 space-y-2.5">
+          <div class="flex flex-wrap gap-1.5">
+            <button data-quick="איך הסגלים והפציעות משפיעים?" class="quick-ask text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">מצב סגלים</button>
+            <button data-quick="האם הנזילות מספיקה?" class="quick-ask text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">בדיקת נזילות</button>
+            <button data-quick="כמה אחוז מהתיק להקצות?" class="quick-ask text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">הקצאת תיק %</button>
+          </div>
+          <form data-chat-form="${prefix}" class="flex items-center gap-2">
+            <input id="${prefix}ChatInput" type="text" placeholder="שאל על סגלים, סיכון או חשיפה..."
+              class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
+            <button type="submit" class="p-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 transition">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderAiPanels() {
+      document.getElementById('aiDesktopPanel').innerHTML = buildAiPanelHtml('desktop');
+      document.getElementById('aiMobileContent').innerHTML = buildAiPanelHtml('mobile');
+
+      const closeBtn = document.getElementById('closeMobileAiBtn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          document.getElementById('aiMobileModal').classList.add('hidden');
+        });
+      }
+
+      document.querySelectorAll('.quick-ask').forEach(btn => {
+        btn.addEventListener('click', () => handleUserChat(btn.dataset.quick));
+      });
+
+      document.querySelectorAll('[data-chat-form]').forEach(form => {
+        form.addEventListener('submit', e => {
+          e.preventDefault();
+          const prefix = form.dataset.chatForm;
+          const inp = document.getElementById(`${prefix}ChatInput`);
+          const val = inp.value.trim();
+          if (!val) return;
+          inp.value = '';
+          handleUserChat(val);
+        });
+      });
+
+      ['desktopChatScroll', 'mobileChatScroll'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.scrollTop = el.scrollHeight;
+      });
+    }
+
+    function handleUserChat(text) {
+      state.chatHistory.push({ role: 'user', text });
+      const reply = generateBotReply(text);
+      state.chatHistory.push({ role: 'bot', text: reply });
+      renderAiPanels();
+      lucide.createIcons();
+    }
+
+    function getComboRiskLevel(probPct) {
+      if (probPct >= 75) return 'קל';
+      if (probPct >= 60) return 'נוח';
+      if (probPct >= 45) return 'בינוני';
+      if (probPct >= 28) return 'קשה';
+      return 'מסוכן';
+    }
+
+    function renderComboBar() {
+      const bar = document.getElementById('comboBar');
+      const inner = document.getElementById('comboBarInner');
+      if (state.comboLegs.length === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      const legs = state.comboLegs.map(id => MARKETS.find(m => m.id === id)).filter(Boolean);
+      const combinedProb = Math.max(1, Math.round(legs.reduce((acc, m) => acc * (m.prob / 100), 1) * 100));
+      const comboRisk = legs.length === 1 ? legs[0].risk : getComboRiskLevel(combinedProb);
+      const riskInfo = RISK_LEVELS[comboRisk];
+
+      inner.innerHTML = `
+        <div class="flex flex-col gap-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-sky-400"></i>
+              <span>בונה קומבו (${legs.length} רגליים)</span>
+            </span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full border font-semibold ${riskInfo.badge}">סיכון משוקלל: ${comboRisk}</span>
+            <span class="text-xs text-slate-300">סיכוי פגיעה משוער: <strong class="text-white ltr-num">${combinedProb}%</strong></span>
+            <span class="text-xs text-sky-400 font-medium">הקצאה מומלצת: ${riskInfo.recPct}</span>
+          </div>
+          <div class="text-[11px] text-slate-400">${legs.map(l => l.titleHe.split('—')[0].trim()).join(' + ')}</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="askBotComboBtn" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition">בדוק קומבו עם הבוט</button>
+          <button id="clearComboBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition">נקה</button>
+        </div>
+      `;
+
+      document.getElementById('clearComboBtn').addEventListener('click', () => {
+        state.comboLegs = [];
+        renderComboBar();
+        renderMarkets();
+        lucide.createIcons();
+      });
+
+      document.getElementById('askBotComboBtn').addEventListener('click', () => {
+        const summary = `בניתי קומבו של ${legs.length} רגליים (${legs.map(l => l.titleHe).join(' | ')}) עם סיכוי משוער של ${combinedProb}% ורמת סיכון "${comboRisk}".`;
+        state.chatHistory.push({ role: 'user', text: 'תבדוק לי את הקומבו שבניתי' });
+        state.chatHistory.push({
+          role: 'bot',
+          text: `${summary}
+בגלל שמדובר בקומבו, ההסתברות מוכפלת בין הרגליים. גם אם זו רמת "${comboRisk}" ועדיין אפשר לפגוע, שמור על הקצאה של ${riskInfo.recPct} מהתיק כדי לא לשרוף אחוזים מיותרים.`
+        });
+        renderAiPanels();
+        if (window.innerWidth < 1024) {
+          document.getElementById('aiMobileModal').classList.remove('hidden');
+        }
+        lucide.createIcons();
+      });
+    }
+
+    function renderAll() {
+      renderFilters();
+      renderExposureHeader();
+      renderComboBar();
+      renderMarkets();
+      renderAiPanels();
+      lucide.createIcons();
+    }
+
+    // Top-level static listeners
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    searchInput.addEventListener('input', () => {
+      state.searchQuery = searchInput.value;
+      clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderMarkets();
+      lucide.createIcons();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      renderMarkets();
+      lucide.createIcons();
+    });
+
+    const capInput = document.getElementById('capInput');
+    capInput.value = state.dailyCapPct;
+    capInput.addEventListener('change', () => {
+      state.dailyCapPct = Math.max(1, Math.min(50, parseFloat(capInput.value) || 10));
+      capInput.value = state.dailyCapPct;
+      saveState();
+      renderExposureHeader();
+      lucide.createIcons();
+    });
+
+    document.getElementById('openMobileAiBtn').addEventListener('click', () => {
+      document.getElementById('aiMobileModal').classList.remove('hidden');
+      lucide.createIcons();
+    });
+
+    // Boot
+    initBotForMarket('m1', true);
+    renderAll();
+  </script>
+</body>
+</html>
