@@ -138,10 +138,17 @@
 
     <!-- Markets Feed -->
     <section class="lg:col-span-8 flex flex-col gap-4">
-      <div class="flex items-center justify-between text-xs text-slate-400">
-        <span id="resultsCount">מציג 8 שווקים</span>
-        <span class="hidden sm:inline">נתוני דמה מבוססי מבנה פולימרקט · לחיצה על כרטיס פותחת התייעצות בוט</span>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 bg-[#131a2a] border border-slate-800 rounded-xl px-3.5 py-2">
+        <div class="flex items-center gap-2.5">
+          <span id="resultsCount" class="font-medium text-slate-200">מציג שווקים</span>
+          <span id="liveSyncBadge" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[11px]">טוען מ-Polymarket...</span>
+        </div>
+        <button id="syncPolymarketBtn" type="button" class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-medium transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span>סנכרן שווקים חיים מ-Polymarket</span>
+        </button>
       </div>
+      <div id="sportFilters" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
 
       <div id="marketsGrid" class="flex flex-col gap-3.5"></div>
     </section>
@@ -474,6 +481,94 @@
           context: 'קומבו בעל סיכוי פגיעה נמוך (~12%) אך אפסייד גבוה — חובה לשמור על חשיפה מזערית של עד 0.5%.'
         },
         botSummary: 'קומבו אגרסיבי מאוד: גם אם רגל אחת נראית טובה, 3 תנאים במקביל מכפילים את הסיכון. אם נכנסים — רק כחלק קטן מאוד מהתיק (עד 0.5%).'
+      },
+      {
+        id: 'm11',
+        sport: 'UFC / לחימה',
+        league: 'UFC Main Event',
+        titleHe: 'קרב מרכזי UFC — ניצחון בנוקאאוט או הכנעה (Inside the Distance)',
+        titleEn: 'UFC Main Event — Fight Ends Inside the Distance (KO/Sub)',
+        aliases: ['ufc', 'mma', 'נוקאאוט', 'הכנעה', 'לחימה', 'ko', 'submission'],
+        time: 'שבת · 05:00',
+        type: 'Player Props',
+        risk: 'בינוני',
+        prob: 56,
+        liquidityUsd: 38000,
+        liquidityStatus: 'נזילות טובה',
+        spreadCents: 2,
+        lineupStatus: 'שקילה רשמית עברה בהצלחה',
+        lineups: {
+          home: 'לוחם א׳: 80% מהניצחונות בסיום מוקדם (KO/TKO).',
+          away: 'לוחם ב׳: ספג נוקדאון ב-2 מ-3 הקרבות האחרונים.',
+          context: 'קרב 5 סיבובים מעלה משמעותית את הסיכוי לסיום לפני החלטת שופטים.'
+        },
+        botSummary: 'הנתונים ההתקפיים ופורמט 5 הסיבובים תומכים בסיום מוקדם, מתאים לרמת "בינוני".'
+      },
+      {
+        id: 'm12',
+        sport: 'כדורגל',
+        league: 'Premier League · אנגליה',
+        titleHe: 'ארסנל נגד טוטנהאם — מעל 9.5 קרנות במשחק',
+        titleEn: 'Arsenal vs Tottenham — Over 9.5 Total Corners',
+        aliases: ['ארסנל', 'טוטנהאם', 'קרנות', 'דרבי', 'arsenal', 'tottenham', 'spurs', 'corners', 'epl'],
+        time: 'היום · 17:00',
+        type: 'מחציות ורבעים',
+        risk: 'נוח',
+        prob: 63,
+        liquidityUsd: 29000,
+        liquidityStatus: 'נזילות טובה',
+        spreadCents: 2,
+        lineupStatus: 'שתי הקבוצות עם מגנים תוקפים',
+        lineups: {
+          home: 'ארסנל: ממוצע 7.2 קרנות למשחק בית.',
+          away: 'טוטנהאם: משחק אגפים מהיר, ממוצע 5.8 קרנות.',
+          context: 'שוק קרנות מושפע ישירות מקצב האגפים ולא רק מתוצאת המשחק.'
+        },
+        botSummary: 'נתוני קרנות יציבים מאוד לשתי הקבוצות בדרבי הלונדוני — מתאים לרמת "נוח".'
+      },
+      {
+        id: 'm13',
+        sport: 'פורמולה 1',
+        league: 'Formula 1 · עונתי',
+        titleHe: 'פורמולה 1 — מקס ורסטאפן על הפודיום במירוץ הקרוב',
+        titleEn: 'Formula 1 — Max Verstappen Top 3 Podium Finish',
+        aliases: ['פורמולה', 'ורסטאפן', 'מקס', 'f1', 'formula 1', 'verstappen', 'podium'],
+        time: 'ראשון · 16:00',
+        type: 'Player Props',
+        risk: 'קל',
+        prob: 78,
+        liquidityUsd: 95000,
+        liquidityStatus: 'נזילות גבוהה',
+        spreadCents: 1,
+        lineupStatus: 'מכונית תקינה · ללא עונש גריד',
+        lineups: {
+          home: 'קצב מירוץ חזק במקצי הדירוג.',
+          away: 'תחזית מזג אוויר יבשה במסלול.',
+          context: 'יציבות גבוהה מאוד בטופ 3 כשמזג האוויר יבש.'
+        },
+        botSummary: 'הסתברות גבוהה ונזילות חזקה — קלאסי לרמת "קל".'
+      },
+      {
+        id: 'm14',
+        sport: 'Esports',
+        league: 'CS2 Major',
+        titleHe: 'CS2 Major — ניצחון Natus Vincere (NaVi) 2:0',
+        titleEn: 'CS2 Major — NaVi 2-0 Map Handicap',
+        aliases: ['cs2', 'navi', 'esports', 'גיימינג', 'איספורטס'],
+        time: 'היום · 18:00',
+        type: 'משחק מלא',
+        risk: 'קשה',
+        prob: 42,
+        liquidityUsd: 11500,
+        liquidityStatus: 'נזילות דקה',
+        spreadCents: 4,
+        lineupStatus: 'בחירת מפות (Veto) לפני פתיחה',
+        lineups: {
+          home: 'NaVi: חזקה מאוד ב-Mirage ו-Ancient.',
+          away: 'היריבה נוטה לגנוב מפה אחת ב-Inferno.',
+          context: 'ניצחון 2:0 חלק רגיש מאוד לשלב בחירת המפות.'
+        },
+        botSummary: 'בגלל נזילות בינונית-דקה ותלות ב-Map Veto, עדיף חשיפה נמוכה ברמת "קשה".'
       }
     ];
 
@@ -483,6 +578,7 @@
       searchQuery: '',
       riskFilter: 'הכל',
       typeFilter: 'הכל',
+      sportFilter: 'הכל',
       dailyCapPct: 10,
       portfolioUnits: 100,
       watchlist: {}, // { marketId: allocatedPct }
@@ -570,6 +666,7 @@
       return MARKETS.filter(m => {
         if (state.riskFilter !== 'הכל' && m.risk !== state.riskFilter) return false;
         if (state.typeFilter !== 'הכל' && m.type !== state.typeFilter) return false;
+        if (state.sportFilter !== 'הכל' && m.sport !== state.sportFilter) return false;
         if (!q) return true;
         const haystack = [
           m.titleHe, m.titleEn, m.sport, m.league, m.type, m.risk,
@@ -613,6 +710,24 @@
           renderAll();
         });
       });
+
+      const sports = ['הכל', ...Array.from(new Set(MARKETS.map(m => m.sport)))];
+      const sportContainer = document.getElementById('sportFilters');
+      if (sportContainer) {
+        sportContainer.innerHTML = sports.map(sp => {
+          const active = state.sportFilter === sp;
+          const cls = active
+            ? 'bg-sky-500/20 text-sky-300 border-sky-500/50 font-semibold'
+            : 'bg-[#131a2a] text-slate-400 border-slate-800 hover:text-slate-200';
+          return `<button data-sport="${sp}" class="sport-pill shrink-0 px-2.5 py-1 rounded-lg border text-[11px] transition ${cls}">${sp === 'הכל' ? 'כל הענפים' : sp}</button>`;
+        }).join('');
+        document.querySelectorAll('.sport-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.sportFilter = btn.dataset.sport;
+            renderAll();
+          });
+        });
+      }
     }
 
     function renderExposureHeader() {
@@ -671,6 +786,7 @@
           state.searchQuery = '';
           state.riskFilter = 'הכל';
           state.typeFilter = 'הכל';
+          state.sportFilter = 'הכל';
           document.getElementById('searchInput').value = '';
           document.getElementById('clearSearchBtn').classList.add('hidden');
           renderAll();
@@ -1323,9 +1439,110 @@
       renderAll();
     });
 
+    function detectSportFromEvent(title, tagsStr) {
+      const t = (title + ' ' + tagsStr).toLowerCase();
+      if (t.includes('nba') || t.includes('basketball') || t.includes('euroleague') || t.includes('ncaa')) return 'כדורסל';
+      if (t.includes('nfl') || t.includes('football') && !t.includes('soccer') || t.includes('super bowl')) return 'פוטבול';
+      if (t.includes('soccer') || t.includes('premier league') || t.includes('la liga') || t.includes('champions league') || t.includes('world cup') || t.includes('mls') || t.includes('serie a') || t.includes('bundesliga')) return 'כדורגל';
+      if (t.includes('tennis') || t.includes('atp') || t.includes('wta') || t.includes('wimbledon')) return 'טניס';
+      if (t.includes('ufc') || t.includes('mma') || t.includes('boxing')) return 'UFC / לחימה';
+      if (t.includes('f1') || t.includes('formula 1') || t.includes('nascar')) return 'פורמולה 1';
+      if (t.includes('esports') || t.includes('cs2') || t.includes('valorant') || t.includes('league of legends') || t.includes('dota')) return 'Esports';
+      if (t.includes('nhl') || t.includes('hockey')) return 'הוקי';
+      if (t.includes('mlb') || t.includes('baseball')) return 'בייסבול';
+      return null;
+    }
+
+    function detectMarketType(question) {
+      const q = question.toLowerCase();
+      if (q.includes('combo') || q.includes('parlay')) return 'Combos';
+      if (q.includes('mvp') || q.includes('champion') || q.includes('win the 202') || q.includes('finals') || q.includes('playoffs') || q.includes('award') || q.includes('draft')) return 'Futures';
+      if (q.includes('points') || q.includes('rebounds') || q.includes('assists') || q.includes('yards') || q.includes('goals') || q.includes('scorer') || q.includes('saves') || q.includes('shots')) return 'Player Props';
+      if (q.includes('1st half') || q.includes('first half') || q.includes('quarter') || q.includes('corners') || q.includes('set')) return 'מחציות ורבעים';
+      return 'משחק מלא';
+    }
+
+    async function fetchLivePolymarketSports() {
+      const badge = document.getElementById('liveSyncBadge');
+      if (badge) {
+        badge.textContent = 'מסנכרן מ-Polymarket...';
+        badge.className = 'px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[11px]';
+      }
+      try {
+        const res = await fetch('https://gamma-api.polymarket.com/events?active=true&closed=false&order=volume_24hr&ascending=false&limit=100');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const events = await res.json();
+        let added = 0;
+
+        events.forEach(ev => {
+          const tagsStr = Array.isArray(ev.tags) ? ev.tags.map(t => (t.label || t.slug || '')).join(' ') : '';
+          const sport = detectSportFromEvent(ev.title || '', tagsStr);
+          if (!sport) return;
+
+          const evMarkets = Array.isArray(ev.markets) ? ev.markets : [];
+          evMarkets.slice(0, 3).forEach(mk => {
+            if (!mk || mk.closed) return;
+            let prob = 50;
+            try {
+              const prices = typeof mk.outcomePrices === 'string' ? JSON.parse(mk.outcomePrices) : mk.outcomePrices;
+              if (Array.isArray(prices) && prices.length > 0) {
+                prob = Math.max(1, Math.min(99, Math.round(parseFloat(prices[0]) * 100)));
+              }
+            } catch (e) {}
+
+            const liqUsd = Math.round(parseFloat(mk.liquidity || ev.liquidity || 10000));
+            const liqLevel = liqUsd >= 40000 ? 'high' : liqUsd >= 15000 ? 'med' : 'thin';
+            const liqStatus = liqLevel === 'high' ? 'נזילות גבוהה' : liqLevel === 'med' ? 'נזילות בינונית' : 'נזילות דקה';
+            const risk = classifyRisk(prob, liqLevel);
+            const mType = detectMarketType(mk.question || ev.title || '');
+            const id = 'pm_' + (mk.id || Math.random().toString(36).slice(2, 9));
+            if (MARKETS.some(x => x.id === id)) return;
+
+            MARKETS.push({
+              id,
+              sport,
+              league: (ev.tags && ev.tags[0] && ev.tags[0].label) ? `${ev.tags[0].label} · Live` : `${sport} · Polymarket`,
+              titleHe: mk.question || ev.title,
+              titleEn: ev.title || mk.question,
+              aliases: [sport, tagsStr, ev.slug || '', 'polymarket'],
+              time: ev.endDate ? new Date(ev.endDate).toLocaleDateString('he-IL') : 'שוק פעיל',
+              type: mType,
+              risk,
+              prob,
+              liquidityUsd: liqUsd,
+              liquidityStatus: liqStatus,
+              spreadCents: liqLevel === 'thin' ? 5 : liqLevel === 'med' ? 2 : 1,
+              lineupStatus: 'נתון חי מ-Polymarket',
+              lineups: {
+                home: `נפח מסחר בשוק: $${Math.round(parseFloat(mk.volume || ev.volume || 0)).toLocaleString()}`,
+                away: `נזילות זמינה בספר: $${liqUsd.toLocaleString()}`,
+                context: 'שוק חי שנטען מ-Polymarket. בדוק הרכבים סופיים לפני הקצאת אחוז מהתיק.'
+              },
+              botSummary: `שוק חי מ-Polymarket (${mType}) בהסתברות ${prob}% ועם ${liqStatus} ($${liqUsd.toLocaleString()}). דורג כ"${risk}".`
+            });
+            added++;
+          });
+        });
+
+        if (badge) {
+          badge.textContent = added > 0 ? `לייב מ-Polymarket (+${added} שווקים)` : 'מחובר · קטלוג בסיסי פעיל';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px]';
+        }
+        renderAll();
+      } catch (err) {
+        if (badge) {
+          badge.textContent = 'מצב אופליין / גיבוי (14 שווקים מוכנים)';
+          badge.className = 'px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px]';
+        }
+      }
+    }
+
+    document.getElementById('syncPolymarketBtn').addEventListener('click', fetchLivePolymarketSports);
+
     // Boot
     initBotForMarket('m1', true);
     renderAll();
+    fetchLivePolymarketSports();
   </script>
 </body>
 </html>
